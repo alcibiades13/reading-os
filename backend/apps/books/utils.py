@@ -1,5 +1,56 @@
+import re
+import unicodedata
 from collections import defaultdict
 from apps.books.models import Author, Book, BookDNA, BookGroupDNA
+
+_CYR_TO_LAT = {
+    'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'ђ': 'đ', 'е': 'e', 'ж': 'ž', 'з': 'z', 'и': 'i',
+    'ј': 'j', 'к': 'k', 'л': 'l', 'љ': 'lj', 'м': 'm', 'н': 'n', 'њ': 'nj', 'о': 'o', 'п': 'p', 'р': 'r',
+    'с': 's', 'т': 't', 'ћ': 'ć', 'у': 'u', 'ф': 'f', 'х': 'h', 'ц': 'c', 'ч': 'č', 'џ': 'dž', 'ш': 'š',
+}
+
+
+def normalize_text(text):
+    """
+    Normalize a title/author for fuzzy comparison: Cyrillic -> Latin, strip diacritics,
+    lowercase, collapse punctuation/whitespace. Used so CSV imports (Goodreads/StoryGraph)
+    recognize a book the user already has even when the export spells it with a different
+    script, diacritics, or a trailing subtitle ("Misterije" vs "Misterije: roman").
+    """
+    if not text:
+        return ''
+    text = ''.join(_CYR_TO_LAT.get(ch.lower(), ch.lower()) for ch in text)
+    text = unicodedata.normalize('NFKD', text)
+    text = ''.join(c for c in text if not unicodedata.combining(c))
+    return re.sub(r'[^a-z0-9]+', ' ', text).strip()
+
+
+def build_book_title_index():
+    """Normalized-title -> [Book,...] index. Build once per import run, not per row."""
+    index = defaultdict(list)
+    for book in Book.objects.prefetch_related('authors').only('id', 'title'):
+        index[normalize_text(book.title)].append(book)
+    return index
+
+
+def find_matching_book(index, title, author_name=''):
+    """
+    Look up an existing Book for (title, author) in an index built by
+    build_book_title_index(), tolerant of script/diacritic/case/subtitle differences that
+    defeat an exact `title__iexact` match. Returns None if nothing matches closely enough -
+    callers should create a new Book in that case.
+    """
+    candidates = index.get(normalize_text(title)) or []
+    if not candidates:
+        return None
+    if len(candidates) == 1:
+        return candidates[0]
+    norm_author = normalize_text(author_name)
+    if norm_author:
+        for book in candidates:
+            if norm_author in {normalize_text(a.name) for a in book.authors.all()}:
+                return book
+    return candidates[0]
 
 
 def compute_similar_authors(author, limit=5):

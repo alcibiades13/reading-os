@@ -916,8 +916,39 @@ const handleSaveChallenge = async (challengeData) => {
           </div>
         </div>
 
-        <!-- Empty State -->
-        <div v-if="filteredLibrary.length === 0" class="mx-4 lg:mx-0 py-12 lg:py-20 text-center glass border-zinc-800 rounded-2xl lg:rounded-[2.5rem]">
+        <!-- Empty State: truly empty library (first-time user) -->
+        <div v-if="filteredLibrary.length === 0 && booksStore.books.length === 0" class="mx-4 lg:mx-0 py-14 lg:py-24 text-center glass border-zinc-800 rounded-2xl lg:rounded-[2.5rem] px-6">
+          <div class="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mx-auto mb-5">
+            <BookOpen :size="24" class="text-indigo-400" />
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">Your library is empty - let's fix that</h3>
+          <p class="text-sm text-zinc-500 max-w-sm mx-auto mb-7 leading-relaxed">
+            Already tracking books elsewhere? Bring your whole history in one go. Or just add the book you're reading right now.
+          </p>
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button
+              @click="router.push('/import')"
+              class="px-5 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-bold flex items-center gap-2 transition-all shadow-lg shadow-indigo-500/20"
+            >
+              <Plus :size="15" /> Add your first book
+            </button>
+            <button
+              @click="showImportDialog = true"
+              class="px-5 py-2.5 rounded-xl border border-zinc-700 hover:border-zinc-500 text-zinc-300 hover:text-white text-sm font-bold flex items-center gap-2 transition-all"
+            >
+              <Upload :size="15" /> Import from Goodreads
+            </button>
+          </div>
+          <button
+            @click="showStorygraphDialog = true"
+            class="mt-3 text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
+          >
+            or import from StoryGraph instead
+          </button>
+        </div>
+
+        <!-- Empty State: filters/search matched nothing -->
+        <div v-else-if="filteredLibrary.length === 0" class="mx-4 lg:mx-0 py-12 lg:py-20 text-center glass border-zinc-800 rounded-2xl lg:rounded-[2.5rem]">
           <p class="text-zinc-600 font-bold uppercase tracking-widest text-xs">No entries found in archive</p>
         </div>
 

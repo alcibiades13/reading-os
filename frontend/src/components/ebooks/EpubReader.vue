@@ -375,8 +375,11 @@ const createRendition = async (target) => {
     width: '100%',
     height: '100%',
     spread: 'none',
-    flow: scrolled ? 'scrolled' : 'paginated',
-    manager: scrolled ? 'continuous' : 'default',
+    // 'scrolled-doc' + the default manager renders one full section at a time and auto-advances
+    // at the bottom - unlike 'scrolled' + 'continuous', which virtualizes position across sections
+    // and drifts badly on huge single-file spine items (e.g. a whole Bible book is one XHTML file).
+    flow: scrolled ? 'scrolled-doc' : 'paginated',
+    manager: 'default',
     allowScriptedContent: false,
   })
   rendition.hooks.content.register((contents) => {

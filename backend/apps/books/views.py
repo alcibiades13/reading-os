@@ -800,12 +800,23 @@ class BookViewSet(viewsets.ModelViewSet):
             serializer = BookImportSerializer(data=book_data)
 
             if serializer.is_valid():
-                # Check if book already exists by ISBN
+                # Check if book already exists - by ISBN first, then a script/diacritic-
+                # tolerant title(+author) match (ISBN is often missing or messy for books
+                # from Delfi.rs / manual entry, which otherwise created a duplicate Book
+                # every time the same title was searched and added again).
                 isbn = serializer.validated_data.get('isbn_13') or serializer.validated_data.get('isbn_10')
                 existing_book = None
 
                 if isbn:
                     existing_book = Book.objects.filter(isbn=isbn).first()
+
+                if not existing_book:
+                    from apps.books.utils import build_book_title_index, find_matching_book
+                    title = serializer.validated_data.get('title', '')
+                    author_names = serializer.validated_data.get('authors', [])
+                    existing_book = find_matching_book(
+                        build_book_title_index(), title, author_names[0] if author_names else ''
+                    )
 
                 if existing_book:
                     book = existing_book
@@ -1218,6 +1229,7 @@ class BookViewSet(viewsets.ModelViewSet):
         from apps.reading.models import UserBook
         from django.db.models.signals import post_save
         from apps.social import signals as social_signals
+        from apps.books.utils import build_book_title_index, find_matching_book, normalize_text
 
         csv_file = request.FILES.get('file')
         if not csv_file:
@@ -1233,6 +1245,11 @@ class BookViewSet(viewsets.ModelViewSet):
             # Read CSV file
             decoded_file = csv_file.read().decode('utf-8')
             csv_reader = csv.DictReader(io.StringIO(decoded_file))
+
+            # Fuzzy title index (script/diacritic/case-insensitive) so re-importing a book
+            # the user already has (e.g. Cyrillic export of a Latin-titled catalog entry)
+            # finds it instead of creating a duplicate Book + UserBook.
+            title_index = build_book_title_index()
 
             imported_count = 0
             skipped_count = 0
@@ -1260,17 +1277,9 @@ class BookViewSet(viewsets.ModelViewSet):
                     if isbn:
                         book = Book.objects.filter(isbn=isbn).first()
 
-                    # If no ISBN match, try to find by title + author
-                    if not book and title and author_name:
-                        # Try exact title match with author
-                        book = Book.objects.filter(
-                            title__iexact=title,
-                            authors__name__iexact=author_name
-                        ).first()
-
-                        # If still not found, try with title only (for common cases)
-                        if not book:
-                            book = Book.objects.filter(title__iexact=title).first()
+                    # If no ISBN match, try a script/diacritic-tolerant title(+author) match
+                    if not book and title:
+                        book = find_matching_book(title_index, title, author_name)
 
                     if not book:
                         # Create new book
@@ -1380,6 +1389,7 @@ class BookViewSet(viewsets.ModelViewSet):
                             book.authors.add(author)
 
                         created_books.append(book.id)
+                        title_index[normalize_text(book.title)].append(book)
 
                     # Create or update UserBook
                     # Map Goodreads shelf to our status
@@ -1676,6 +1686,7 @@ class BookViewSet(viewsets.ModelViewSet):
         from apps.reading.models import UserBook
         from django.db.models.signals import post_save
         from apps.social import signals as social_signals
+        from apps.books.utils import build_book_title_index, find_matching_book, normalize_text
 
         csv_file = request.FILES.get('file')
         if not csv_file:
@@ -1686,6 +1697,10 @@ class BookViewSet(viewsets.ModelViewSet):
         try:
             decoded_file = csv_file.read().decode('utf-8-sig')  # utf-8-sig handles BOM
             csv_reader = csv.DictReader(io.StringIO(decoded_file))
+
+            # Fuzzy title index (script/diacritic/case-insensitive) so re-importing a book
+            # the user already has doesn't create a duplicate Book + UserBook.
+            title_index = build_book_title_index()
 
             imported_count = 0
             skipped_count = 0
@@ -1711,13 +1726,8 @@ class BookViewSet(viewsets.ModelViewSet):
                     if isbn:
                         book = Book.objects.filter(isbn=isbn).first()
 
-                    if not book and title and author_name:
-                        book = Book.objects.filter(
-                            title__iexact=title,
-                            authors__name__iexact=author_name
-                        ).first()
-                        if not book:
-                            book = Book.objects.filter(title__iexact=title).first()
+                    if not book and title:
+                        book = find_matching_book(title_index, title, author_name)
 
                     if not book:
                         # Create new book
@@ -1742,6 +1752,7 @@ class BookViewSet(viewsets.ModelViewSet):
                             )
                             book.authors.add(author)
                         created_books.append(book.id)
+                        title_index[normalize_text(book.title)].append(book)
 
                     # Map StoryGraph shelf to our status
                     shelf = row.get('Read Status', '').strip().lower()

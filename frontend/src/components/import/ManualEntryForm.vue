@@ -121,6 +121,9 @@ function handleSubmit() {
                 @input="coverPreviewError.failed = false"
                 class="w-full bg-zinc-800/50 border border-zinc-700/50 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-indigo-500/50 focus:outline-none"
               />
+              <p class="text-[10px] text-zinc-600 mt-1.5 leading-relaxed">
+                No cover handy? Search the title on Google Images, long-press the cover, then "Copy image address" and paste it here.
+              </p>
             </div>
           </div>
 
@@ -246,6 +249,9 @@ function handleSubmit() {
                 @input="coverPreviewError.failed = false"
                 class="w-full bg-zinc-800/50 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-indigo-500/50 focus:outline-none transition-colors"
               />
+              <p class="text-[11px] text-zinc-600 mt-1.5 leading-relaxed">
+                No cover handy? Search the title on Google Images, right-click the cover → "Copy image address", and paste it here.
+              </p>
             </div>
 
             <!-- Categories -->

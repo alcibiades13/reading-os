@@ -35,6 +35,13 @@ class AuthRateThrottle(AnonRateThrottle):
     rate = '20/minute'
 
 
+class IsSelf(permissions.BasePermission):
+    """Only the account owner may write to their own User object (read is handled separately)."""
+
+    def has_object_permission(self, request, view, obj):
+        return obj == request.user
+
+
 class UserViewSet(viewsets.ModelViewSet):
     """
     ViewSet for User model.
@@ -72,7 +79,7 @@ class UserViewSet(viewsets.ModelViewSet):
         if self.action == 'create':
             return [permissions.AllowAny()]
         elif self.action in ['update', 'partial_update', 'destroy']:
-            return [permissions.IsAuthenticated()]
+            return [permissions.IsAuthenticated(), IsSelf()]
         return super().get_permissions()
 
     def get_throttles(self):
