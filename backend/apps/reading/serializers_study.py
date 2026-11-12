@@ -1,12 +1,13 @@
 from rest_framework import serializers
 from apps.reading.models_study import StudyNote
 from apps.reading.models import QuoteTag, Quote
+from apps.reading.serializers import QuoteTagSerializer
 from apps.books.serializers import BookListSerializer
 
 
 class StudyNoteListSerializer(serializers.ModelSerializer):
     """Lightweight serializer for study note lists"""
-    tags = serializers.StringRelatedField(many=True, read_only=True)
+    tags = QuoteTagSerializer(many=True, read_only=True)
     book_title = serializers.CharField(read_only=True)
     book_author = serializers.CharField(read_only=True)
     references_list = serializers.ListField(read_only=True)
@@ -37,7 +38,7 @@ class StudyNoteListSerializer(serializers.ModelSerializer):
 class StudyNoteDetailSerializer(serializers.ModelSerializer):
     """Detailed serializer for single study note view"""
     book = BookListSerializer(read_only=True)
-    tags = serializers.StringRelatedField(many=True, read_only=True)
+    tags = QuoteTagSerializer(many=True, read_only=True)
 
     # For write operations
     tag_ids = serializers.PrimaryKeyRelatedField(

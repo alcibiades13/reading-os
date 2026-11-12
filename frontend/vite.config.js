@@ -12,6 +12,7 @@ export default defineConfig({
   },
   server: {
     port: 5175,
+    host: true, // reachable from the phone on the same WiFi
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:8001',
