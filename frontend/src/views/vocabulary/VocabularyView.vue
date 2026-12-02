@@ -5,9 +5,11 @@ import { useVocabularyStore } from '@/stores/vocabularyStore'
 import WordCard from '@/components/vocabulary/WordCard.vue'
 import FlashcardPlayer from '@/components/vocabulary/FlashcardPlayer.vue'
 import VocabularyModal from '@/components/vocabulary/VocabularyModal.vue'
-import { Brain, LayoutGrid, BarChart3, Plus, Search, Sparkles, BookOpen, CheckCircle, Clock, X, Filter, Download } from 'lucide-vue-next'
+import WordStudyModal from '@/components/vocabulary/WordStudyModal.vue'
+import { Brain, LayoutGrid, BarChart3, Plus, Search, Sparkles, BookOpen, CheckCircle, Clock, X, Filter, Download, MapPin } from 'lucide-vue-next'
 import { vocabularyAPI } from '@/services/api'
 import { downloadBlob } from '@/utils/downloadFile'
+import { compareBookOrder, locationLabel, matchesLocation } from '@/utils/bookStructure'
 
 const route = useRoute()
 const vocabularyStore = useVocabularyStore()
@@ -19,6 +21,7 @@ const filterBookId = ref(null)
 const isModalOpen = ref(false)
 const editingWord = ref(null)
 const showMobileFilters = ref(false)
+const studyWordId = ref(null) // word opened in the full study view
 
 onMounted(() => {
   vocabularyStore.loadWords()
@@ -37,6 +40,9 @@ const filteredWords = computed(() => {
   )
   if (filterBookId.value) {
     result = result.filter(w => w.book === filterBookId.value)
+    if (filterLocation.value) result = result.filter(w => matchesLocation(w, filterLocation.value))
+    // one book: show its words in book order
+    if (result.some(w => w.position != null)) result = [...result].sort(compareBookOrder)
   }
   return result
 })
@@ -49,6 +55,15 @@ const filterBookTitle = computed(() => {
 
 const clearBookFilter = () => {
   filterBookId.value = null
+  filterLocation.value = null
+}
+
+// Click a word's place in the book → words from that place
+const filterLocation = ref(null) // { part, chapter, label }
+const filterByLocation = (word) => {
+  if (!word.book) return
+  filterBookId.value = word.book
+  filterLocation.value = { part: word.part, chapter: word.chapter, label: locationLabel(word.location, { withAlt: false }) }
 }
 
 const practiceWords = computed(() => vocabularyStore.practiceWords)
@@ -151,6 +166,7 @@ const handleExportVocabulary = async (format) => {
           Library
         </button>
         <button
+          data-tour="vocabulary-practice"
           @click="activeView = 'practice'"
           :class="activeView === 'practice' ? 'bg-indigo-500 text-white' : 'bg-zinc-800/50 text-zinc-400 border-zinc-700'"
           class="flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition-all"
@@ -350,6 +366,7 @@ const handleExportVocabulary = async (format) => {
           Library
         </button>
         <button
+          data-tour="vocabulary-practice"
           @click="activeView = 'practice'"
           :class="[
             'flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap',
@@ -434,6 +451,13 @@ const handleExportVocabulary = async (format) => {
             <BookOpen :size="16" class="text-sky-400" />
             <span class="text-zinc-400">Showing words from</span>
             <span class="font-bold text-sky-400">{{ filterBookTitle }}</span>
+            <button
+              v-if="filterLocation"
+              @click="filterLocation = null"
+              class="flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-indigo-400 text-xs font-bold"
+            >
+              <MapPin :size="11" /> {{ filterLocation.label }} <X :size="11" />
+            </button>
           </div>
           <button
             @click="clearBookFilter"
@@ -450,9 +474,11 @@ const handleExportVocabulary = async (format) => {
             v-for="word in filteredWords"
             :key="word.id"
             :word="word"
+            @open="studyWordId = word.id"
             @edit="handleEdit"
             @delete="handleDelete"
             @update-mastery="handleUpdateMastery"
+            @filter-location="filterByLocation"
           />
         </div>
         <div v-else class="py-16 lg:py-32 text-center glass border-zinc-800 rounded-2xl lg:rounded-[2.5rem]">
@@ -555,6 +581,17 @@ const handleExportVocabulary = async (format) => {
         </div>
       </div>
     </div>
+
+    <!-- Full word study view -->
+    <WordStudyModal
+      v-if="studyWordId !== null && activeView === 'library'"
+      :words="filteredWords"
+      :start-id="studyWordId"
+      :paused="isModalOpen"
+      @close="studyWordId = null"
+      @edit="handleEdit"
+      @delete="handleDelete"
+    />
 
     <!-- Modal -->
     <VocabularyModal

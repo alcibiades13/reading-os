@@ -12,7 +12,8 @@ def auto_enrich_new_author(sender, instance, created, **kwargs):
     When a new Author is created, attempt to enrich it with bio/photo/dates
     in a background thread so it doesn't block the request.
     """
-    if not created:
+    # raw = loaded from a fixture/catalog file: keep the data exactly as exported
+    if not created or kwargs.get('raw'):
         return
 
     # Skip if author already has data (e.g. created via admin with manual data)

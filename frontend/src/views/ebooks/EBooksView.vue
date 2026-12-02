@@ -156,6 +156,7 @@ const handleImported = (ebook) => {
         </div>
         <button
           class="self-start sm:self-auto flex items-center gap-2 px-5 py-3 rounded-2xl bg-indigo-500 text-white text-sm font-bold shadow-xl shadow-indigo-500/20 hover:bg-indigo-400 active:scale-95 transition-all"
+          data-tour="ebooks-add"
           @click="openUpload"
         >
           <Plus :size="18" /> Add e-book
@@ -172,6 +173,7 @@ const handleImported = (ebook) => {
         </button>
         <button
           :class="['flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all', tab === 'classics' ? 'bg-indigo-500 text-white shadow' : 'text-zinc-400 hover:text-white']"
+          data-tour="ebooks-classics"
           @click="tab = 'classics'"
         >
           <Landmark :size="15" /> Free classics

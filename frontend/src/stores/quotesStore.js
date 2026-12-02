@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { quotesAPI, quoteTagsAPI, booksAPI, userBooksAPI } from '@/services/api'
 import { withLoading, tryCatch } from '@/utils/storeHelpers'
+import { compareBookOrder, locationSearchText, matchesLocation } from '@/utils/bookStructure'
 
 export const useQuotesStore = defineStore('quotes', {
   state: () => ({
@@ -13,6 +14,7 @@ export const useQuotesStore = defineStore('quotes', {
       tag: null,
       favorite: null,
       search: '',
+      location: null, // { part, chapter, label } — place in the filtered book
     },
   }),
 
@@ -38,12 +40,22 @@ export const useQuotesStore = defineStore('quotes', {
         filtered = filtered.filter(q => q.is_favorite === state.filters.favorite)
       }
 
+      if (state.filters.location) {
+        filtered = filtered.filter(q => matchesLocation(q, state.filters.location))
+      }
+
       if (state.filters.search) {
         const search = state.filters.search.toLowerCase()
         filtered = filtered.filter(q =>
           q.text.toLowerCase().includes(search) ||
-          q.note?.toLowerCase().includes(search)
+          q.note?.toLowerCase().includes(search) ||
+          locationSearchText(q).includes(search)
         )
+      }
+
+      // a single book: show it in book order
+      if (state.filters.book && filtered.some(q => q.position != null)) {
+        filtered.sort(compareBookOrder)
       }
 
       return filtered
@@ -151,6 +163,7 @@ export const useQuotesStore = defineStore('quotes', {
         tag: null,
         favorite: null,
         search: '',
+        location: null,
       }
     },
 

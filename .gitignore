@@ -82,3 +82,6 @@ frontend/lumina-library/
 # Claude Code local settings
 .claude/settings.local.json
 /reading-os-export/
+
+# Book catalog exports (export_catalog) - send directly, not via git
+catalog*.json.gz

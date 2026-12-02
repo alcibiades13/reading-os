@@ -263,6 +263,11 @@ class Quote(models.Model):
         blank=True,
         help_text="Chapter name or number"
     )
+    # Location in the book (see apps/reading/structure.py)
+    part = models.CharField(max_length=50, blank=True, default='')
+    section = models.CharField(max_length=50, blank=True, default='')
+    section_title = models.CharField(max_length=255, blank=True, default='')
+    position = models.IntegerField(null=True, blank=True, db_index=True)
     
     # Personal notes
     note = models.TextField(
@@ -301,6 +306,11 @@ class Quote(models.Model):
             models.Index(fields=['-created_at']),
         ]
     
+    def save(self, *args, **kwargs):
+        from apps.reading.structure import apply_position
+        apply_position(self)
+        super().save(*args, **kwargs)
+
     def __str__(self):
         text_preview = self.text[:50] + "..." if len(self.text) > 50 else self.text
         book_info = self.book.title if self.book else (self.book_title or "Unknown Book")
@@ -335,6 +345,12 @@ class VocabularyWord(models.Model):
     book_title = models.CharField(max_length=500, blank=True)
     book_author = models.CharField(max_length=500, blank=True)
     page_number = models.IntegerField(null=True, blank=True)
+    chapter = models.CharField(max_length=100, blank=True, default='')
+    # Location in the book (see apps/reading/structure.py)
+    part = models.CharField(max_length=50, blank=True, default='')
+    section = models.CharField(max_length=50, blank=True, default='')
+    section_title = models.CharField(max_length=255, blank=True, default='')
+    position = models.IntegerField(null=True, blank=True, db_index=True)
 
     # Learning progress
     mastery = models.CharField(
@@ -364,6 +380,11 @@ class VocabularyWord(models.Model):
             models.Index(fields=['word']),
             models.Index(fields=['user', 'book']),
         ]
+
+    def save(self, *args, **kwargs):
+        from apps.reading.structure import apply_position
+        apply_position(self)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.word} - {self.user.email}"

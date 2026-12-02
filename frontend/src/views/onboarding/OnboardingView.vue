@@ -148,10 +148,11 @@ async function saveCurrentStep() {
   }
 }
 
-async function completeOnboarding() {
+// `destination` may be a click event when used directly as a handler
+async function completeOnboarding(destination) {
   await saveCurrentStep()
   await authStore.updateProfile({ profile: { onboarding_completed: true } })
-  router.push('/library')
+  router.push(typeof destination === 'string' ? destination : '/library')
 }
 
 // Genre colors
@@ -477,7 +478,19 @@ function getGenreSelectedColor(idx) {
             <!-- Alternative actions -->
             <div v-if="!bookSearchQuery && importStore.searchResults.length === 0" class="space-y-3 pt-2">
               <button
-                @click="router.push('/import')"
+                @click="completeOnboarding('/ebooks?tab=classics')"
+                class="w-full flex items-center gap-3 p-4 rounded-xl border border-indigo-500/30 bg-indigo-500/5 hover:border-indigo-500/50 transition-colors text-left"
+              >
+                <div class="w-9 h-9 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center flex-shrink-0">
+                  <BookOpen :size="15" class="text-indigo-400" />
+                </div>
+                <div>
+                  <p class="text-sm font-semibold">Start reading a free classic</p>
+                  <p class="text-[10px] text-zinc-500">Open a public-domain book right in the app</p>
+                </div>
+              </button>
+              <button
+                @click="completeOnboarding('/library?import=goodreads')"
                 class="w-full flex items-center gap-3 p-4 rounded-xl border border-zinc-800/50 bg-zinc-900/30 hover:border-zinc-700 transition-colors text-left"
               >
                 <div class="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center flex-shrink-0">

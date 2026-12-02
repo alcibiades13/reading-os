@@ -7,10 +7,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
-import { Plus, BookOpen, Edit, Trash2, Star, Copy, Bookmark, MoreHorizontal, Sparkles, Type, Search, AlignLeft, Hash, Globe, Lock, Save, ExternalLink, X, Filter, Image, Download, Share2, Camera, Loader2, Tablet } from 'lucide-vue-next'
+import { Plus, BookOpen, Edit, Trash2, Star, Copy, Bookmark, MoreHorizontal, Sparkles, Type, Search, AlignLeft, Hash, Globe, Lock, Save, ExternalLink, X, Filter, Image, Download, Share2, Camera, Loader2, Tablet, MapPin } from 'lucide-vue-next'
 import { quotesAPI } from '@/services/api'
 import { downloadBlob } from '@/utils/downloadFile'
-import { getBookUrl } from '@/utils/bookUrl'
+import { getBookUrl, getBookUrlWithSuffix } from '@/utils/bookUrl'
+import { locationText } from '@/utils/bookStructure'
 import QuoteCardDesigner from '@/components/quotes/QuoteCardDesigner.vue'
 import { useEbookLinks } from '@/composables/useEbookLinks'
 import { useQuoteScanner } from '@/composables/useQuoteScanner'
@@ -118,6 +119,15 @@ const filterBookTitle = computed(() => {
 
 const clearBookFilter = () => {
   quotesStore.filters.book = null
+  quotesStore.filters.location = null
+}
+
+// Click a quote's place in the book ("14. новембар") → open Study mode at that place
+const openLocation = (quote) => {
+  if (!quote.book) return
+  const query = { title: quote.book_title || '' }
+  ;['part', 'chapter', 'section'].forEach(k => { if (quote[k]) query[k] = quote[k] })
+  router.push({ path: getBookUrlWithSuffix({ id: quote.book, slug: quote.book_slug }, 'study'), query })
 }
 
 const stats = computed(() => ({
@@ -1025,7 +1035,15 @@ const handleEditQuote = async () => {
                 <div class="flex flex-wrap items-center gap-2 text-xs">
                   <!-- Chapter and Page -->
                   <template v-if="quote.chapter || quote.page_number">
-                    <span v-if="quote.chapter" class="flex items-center gap-1 text-zinc-500 font-bold uppercase tracking-wider">
+                    <button
+                      v-if="quote.location?.label && quote.location.label !== `Ch. ${quote.chapter}`"
+                      @click="openLocation(quote)"
+                      class="flex items-center gap-1 text-indigo-400/80 font-bold hover:text-indigo-300 transition-colors"
+                      :title="`Open ${quote.location.label} in Study mode`"
+                    >
+                      <MapPin :size="11" /> {{ locationText(quote.location) }}
+                    </button>
+                    <span v-else-if="quote.chapter" class="flex items-center gap-1 text-zinc-500 font-bold uppercase tracking-wider">
                       <span class="text-zinc-600">Ch.</span> {{ quote.chapter }}
                     </span>
                     <span v-if="quote.page_number" class="flex items-center gap-1 text-zinc-500 font-bold uppercase tracking-wider">

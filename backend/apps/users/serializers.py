@@ -15,6 +15,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'favorite_genres',
             'reading_preferences',
             'onboarding_completed',
+            'tour_state',
             'email_on_friend_request',
             'email_on_circle_invite',
             'email_on_quote_comment',

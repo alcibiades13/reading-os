@@ -36,6 +36,7 @@ import {
 import { getTier } from '@/config/tiers'
 import SidebarItem from './sidebar/SidebarItem.vue'
 import NavGroup from './sidebar/NavGroup.vue'
+import GettingStartedIndicator from './tour/GettingStartedIndicator.vue'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -212,6 +213,8 @@ const handleStudyModeClick = async () => {
     <!-- Scrollable Nav Area -->
     <div :class="['flex-1 overflow-y-auto custom-scrollbar', isCollapsed && !isMobileOpen ? 'px-2' : 'px-3']">
       <nav class="space-y-0.5">
+        <GettingStartedIndicator :collapsed="isCollapsed && !isMobileOpen" />
+
         <NavGroup label="Main" :collapsed="isCollapsed && !isMobileOpen">
           <SidebarItem
             :active="isActive('/feed')"
@@ -221,6 +224,7 @@ const handleStudyModeClick = async () => {
             :collapsed="isCollapsed && !isMobileOpen"
           />
           <SidebarItem
+            data-tour="nav-library"
             :active="isActive('/library')"
             @click="router.push('/library')"
             label="Vault"
@@ -228,6 +232,7 @@ const handleStudyModeClick = async () => {
             :collapsed="isCollapsed && !isMobileOpen"
           />
           <SidebarItem
+            data-tour="nav-discover"
             :active="isActive('/discover')"
             @click="router.push('/discover')"
             :icon="Compass"
@@ -242,6 +247,7 @@ const handleStudyModeClick = async () => {
             :collapsed="isCollapsed && !isMobileOpen"
           />
           <SidebarItem
+            data-tour="nav-import"
             :active="isActive('/import')"
             @click="router.push('/import')"
             :icon="Download"
@@ -249,6 +255,7 @@ const handleStudyModeClick = async () => {
             :collapsed="isCollapsed && !isMobileOpen"
           />
           <SidebarItem
+            data-tour="nav-ebooks"
             :active="isActive('/ebooks')"
             @click="router.push('/ebooks')"
             label="E-books"
@@ -264,7 +271,7 @@ const handleStudyModeClick = async () => {
           />
         </NavGroup>
 
-        <NavGroup label="Commonplace" :collapsed="isCollapsed && !isMobileOpen">
+        <NavGroup label="Commonplace" data-tour="nav-group-commonplace" :collapsed="isCollapsed && !isMobileOpen">
           <SidebarItem
             :active="isActive('/search')"
             @click="router.push('/search')"
@@ -294,6 +301,7 @@ const handleStudyModeClick = async () => {
             :collapsed="isCollapsed && !isMobileOpen"
           />
           <SidebarItem
+            data-tour="nav-challenges"
             :active="isActive('/challenges')"
             @click="router.push('/challenges')"
             label="Reading Plans"
@@ -323,7 +331,7 @@ const handleStudyModeClick = async () => {
           />
         </NavGroup>
 
-        <NavGroup label="Exchange" :collapsed="isCollapsed && !isMobileOpen">
+        <NavGroup label="Exchange" data-tour="nav-group-exchange" :collapsed="isCollapsed && !isMobileOpen">
           <SidebarItem
             :active="isActive('/correspondence')"
             @click="router.push('/correspondence')"

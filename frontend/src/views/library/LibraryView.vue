@@ -58,6 +58,11 @@ const readingTaste = ref(null)
 
 // Fetch books on mount
 onMounted(async () => {
+  // Deep link from onboarding: open the Goodreads import dialog
+  if (router.currentRoute.value.query.import === 'goodreads') {
+    showImportDialog.value = true
+    router.replace({ query: {} })
+  }
   loading.value = true
   try {
     await Promise.all([
@@ -476,6 +481,7 @@ const handleSaveChallenge = async (challengeData) => {
               <Upload :size="18" />
             </button>
             <button
+              data-tour="library-import"
               @click="router.push('/import')"
               class="p-2.5 rounded-xl bg-indigo-500 text-white"
             >
@@ -547,6 +553,7 @@ const handleSaveChallenge = async (challengeData) => {
             My Shelf
           </button>
           <button
+            data-tour="library-import"
             @click="router.push('/import')"
             class="px-6 py-3.5 rounded-2xl bg-indigo-500 text-white font-bold shadow-xl shadow-indigo-500/20 hover:bg-indigo-400 active:scale-95 transition-all flex items-center gap-2"
           >

@@ -7,6 +7,7 @@ import { getMediaUrl } from '@/utils/mediaUrl'
 import { useMobileSidebar } from '@/composables/useMobileSidebar'
 import SearchDropdown from '@/components/SearchDropdown.vue'
 import NotificationDropdown from '@/components/NotificationDropdown.vue'
+import HelpMenu from '@/components/tour/HelpMenu.vue'
 import { Sun, Moon, User, Settings, LogOut, Menu } from 'lucide-vue-next'
 import {
   DropdownMenu,
@@ -77,6 +78,9 @@ const handleLogout = () => {
           <Moon :size="18" />
         </button>
       </div>
+
+      <!-- Help & tour -->
+      <HelpMenu />
 
       <!-- Notifications -->
       <NotificationDropdown />

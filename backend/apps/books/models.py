@@ -369,6 +369,10 @@ class Book(models.Model):
         blank=True
     )
     
+    # How the book is divided for study notes / quotes / vocabulary
+    # e.g. {"preset": "calendar"} — see apps/reading/structure.py
+    study_structure = models.JSONField(default=dict, blank=True)
+
     # Source tracking (important for your scraping strategy)
     SOURCE_CHOICES = [
         ('manual', 'Manual Entry'),

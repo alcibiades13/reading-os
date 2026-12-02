@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { locationSearchText } from '@/utils/bookStructure'
 import { vocabularyAPI } from '@/services/api'
 
 export const useVocabularyStore = defineStore('vocabulary', {
@@ -43,8 +44,9 @@ export const useVocabularyStore = defineStore('vocabulary', {
       return state.words.filter(w =>
         w.word.toLowerCase().includes(q) ||
         w.context?.toLowerCase().includes(q) ||
-        w.book_title?.toLowerCase().includes(q) ||
-        w.definition?.toLowerCase().includes(q)
+        w.bookTitle?.toLowerCase().includes(q) ||
+        w.definition?.toLowerCase().includes(q) ||
+        locationSearchText(w).includes(q)
       )
     }
   },
@@ -61,6 +63,11 @@ export const useVocabularyStore = defineStore('vocabulary', {
         bookTitle: backendWord.book_title,
         bookAuthor: backendWord.book_author,
         pageNumber: backendWord.page_number,
+        part: backendWord.part || '',
+        chapter: backendWord.chapter || '',
+        section: backendWord.section || '',
+        position: backendWord.position ?? null,
+        location: backendWord.location || null,
         mastery: backendWord.mastery,
         reviewCount: backendWord.review_count,
         lastReviewedAt: backendWord.last_reviewed_at,

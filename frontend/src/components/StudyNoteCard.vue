@@ -15,14 +15,17 @@
             <Hash :size="10" /> {{ ref }}
           </span>
         </template>
-        <span v-else class="text-[10px] font-bold text-zinc-500 uppercase tracking-widest flex items-center gap-1">
+        <span v-else-if="note.reference" class="text-[10px] font-bold text-zinc-500 uppercase tracking-widest flex items-center gap-1">
           <Hash :size="10" /> {{ note.reference }}
         </span>
         <span v-if="note.page_number" class="text-[10px] font-bold text-zinc-600 flex items-center gap-1">
           p. {{ note.page_number }}
         </span>
-        <span v-if="note.chapter" class="text-[10px] font-bold text-zinc-600 flex items-center gap-1">
-          Ch. {{ note.chapter }}
+        <span v-if="note.location?.label" class="text-[10px] font-bold text-indigo-400/80 flex items-center gap-1" :title="note.location.part_name">
+          <MapPin :size="10" /> {{ locationLabel(note.location) }}
+        </span>
+        <span v-if="note.section" class="text-[10px] font-bold text-orange-400 uppercase tracking-widest">
+          {{ note.section }}
         </span>
         <span class="text-[10px] font-bold text-zinc-600 flex items-center gap-1">
           <Clock :size="10" />
@@ -61,6 +64,8 @@
         </button>
       </div>
     </div>
+
+    <h4 v-if="note.section_title" class="text-xs font-bold text-zinc-400 mb-2 -mt-1">{{ note.section_title }}</h4>
 
     <div class="relative">
       <div
@@ -123,7 +128,8 @@ import {
   Hash,
   Highlighter
 } from 'lucide-vue-next'
-import { Tablet } from 'lucide-vue-next'
+import { Tablet, MapPin } from 'lucide-vue-next'
+import { locationLabel } from '@/utils/bookStructure'
 import { useEbookLinks } from '@/composables/useEbookLinks'
 
 const props = defineProps({

@@ -2,6 +2,7 @@ from rest_framework import serializers
 from apps.reading.models import UserBook, Quote, QuoteTag, VocabularyWord, ReadingSession
 from apps.books.serializers import BookListSerializer
 from apps.users.serializers import UserSerializer
+from apps.reading.structure import location_for
 
 
 class QuoteTagSerializer(serializers.ModelSerializer):
@@ -25,6 +26,10 @@ class QuoteListSerializer(serializers.ModelSerializer):
     tags = QuoteTagSerializer(many=True, read_only=True)
     book_cover = serializers.SerializerMethodField()
     book_slug = serializers.SerializerMethodField()
+    location = serializers.SerializerMethodField()
+
+    def get_location(self, obj):
+        return location_for(obj)
 
     class Meta:
         model = Quote
@@ -38,6 +43,11 @@ class QuoteListSerializer(serializers.ModelSerializer):
             'text',
             'page_number',
             'chapter',
+            'part',
+            'section',
+            'section_title',
+            'position',
+            'location',
             'note',
             'tags',
             'is_favorite',
@@ -90,6 +100,9 @@ class QuoteDetailSerializer(serializers.ModelSerializer):
             'text',
             'page_number',
             'chapter',
+            'part',
+            'section',
+            'section_title',
             'note',
             'tags',
             'tag_ids',
@@ -120,6 +133,9 @@ class QuoteCreateSerializer(serializers.ModelSerializer):
             'text',
             'page_number',
             'chapter',
+            'part',
+            'section',
+            'section_title',
             'note',
             'tag_ids',
             'is_favorite',
@@ -244,6 +260,9 @@ class QuoteUpdateSerializer(serializers.ModelSerializer):
             'user_book',
             'page_number',
             'chapter',
+            'part',
+            'section',
+            'section_title',
             'note',
             'tag_ids',
             'is_favorite',
@@ -322,6 +341,10 @@ class UserBookCreateSerializer(serializers.ModelSerializer):
 
 class VocabularyWordSerializer(serializers.ModelSerializer):
     """Serializer for vocabulary words"""
+    location = serializers.SerializerMethodField()
+
+    def get_location(self, obj):
+        return location_for(obj)
 
     class Meta:
         model = VocabularyWord
@@ -334,6 +357,12 @@ class VocabularyWordSerializer(serializers.ModelSerializer):
             'book_title',
             'book_author',
             'page_number',
+            'chapter',
+            'part',
+            'section',
+            'section_title',
+            'position',
+            'location',
             'mastery',
             'review_count',
             'last_reviewed_at',
@@ -343,7 +372,7 @@ class VocabularyWordSerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'position', 'created_at', 'updated_at']
 
 
 class ReadingSessionSerializer(serializers.ModelSerializer):

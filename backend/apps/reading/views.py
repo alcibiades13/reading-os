@@ -10,6 +10,7 @@ from django.db.models import Q, Count, Value, FloatField
 from django.contrib.postgres.search import SearchVector, SearchQuery, SearchRank, SearchHeadline
 
 from apps.reading.models import UserBook, Quote, QuoteTag, VocabularyWord, ReadingSession
+from apps.books.models import Book
 from apps.reading.models_study import StudyNote
 from apps.reading.serializers import (
     UserBookListSerializer,
@@ -481,7 +482,13 @@ class QuoteViewSet(viewsets.ModelViewSet):
         is_public = self.request.query_params.get('public', None)
         if is_public == 'true':
             queryset = queryset.filter(is_public=True)
-        
+
+        # Filter by location in the book (see apps/reading/structure.py)
+        for param in ('part', 'chapter', 'section'):
+            value = self.request.query_params.get(param)
+            if value:
+                queryset = queryset.filter(**{param: value})
+
         return queryset
     
     def perform_create(self, serializer):
@@ -592,8 +599,8 @@ class StudyNoteViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated, IsOwnerOrReadOnly]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ['content', 'reference', 'chapter']
-    ordering_fields = ['created_at', 'reference', 'note_type']
-    ordering = ['reference', '-created_at']
+    ordering_fields = ['created_at', 'reference', 'note_type', 'position']
+    ordering = ['position', 'page_number', 'created_at']
 
     def get_serializer_class(self):
         """Return appropriate serializer based on action"""
@@ -636,6 +643,12 @@ class StudyNoteViewSet(viewsets.ModelViewSet):
         if tag_id:
             queryset = queryset.filter(tags__id=tag_id)
 
+        # Filter by location in the book (see apps/reading/structure.py)
+        for param in ('part', 'chapter', 'section'):
+            value = self.request.query_params.get(param)
+            if value:
+                queryset = queryset.filter(**{param: value})
+
         return queryset
 
     def create(self, request, *args, **kwargs):
@@ -674,6 +687,37 @@ class StudyNoteViewSet(viewsets.ModelViewSet):
         ).order_by('reference')
 
         return Response(references)
+
+    @action(detail=False, methods=['get', 'post'])
+    def structure(self, request):
+        """GET ?book=<id>: the book's study structure (levels, parts, sections).
+        POST {book, preset, chapter_label?, part_label?, sections?}: set it
+        ("preset": "" clears it) and re-sort the user's entries for that book."""
+        from apps.reading import structure as st
+        book_id = request.query_params.get('book') or request.data.get('book')
+        book = Book.objects.filter(pk=book_id).first() if str(book_id or '').isdigit() else None
+        if not book:
+            return Response({'error': 'book parameter is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if request.method == 'POST':
+            preset = request.data.get('preset') or ''
+            if preset and preset not in st.PRESETS:
+                return Response({'error': 'Unknown preset'}, status=status.HTTP_400_BAD_REQUEST)
+            raw = {'preset': preset} if preset else {}
+            for key in st.OVERRIDABLE:
+                if preset and request.data.get(key) not in (None, ''):
+                    raw[key] = request.data[key]
+            book.study_structure = raw
+            book.save(update_fields=['study_structure'])
+            for model in (StudyNote, Quote, VocabularyWord):
+                for obj in model.objects.filter(user=request.user, book=book).select_related('book'):
+                    obj.book = book
+                    old_position = obj.position
+                    st.apply_position(obj)
+                    if obj.position != old_position:
+                        model.objects.filter(pk=obj.pk).update(position=obj.position)
+
+        return Response(st.public_structure(book))
 
     @action(detail=False, methods=['get'])
     def books_with_notes(self, request):
@@ -716,6 +760,9 @@ class StudyNoteViewSet(viewsets.ModelViewSet):
             text=study_note.content,
             page_number=study_note.page_number,
             chapter=study_note.chapter,
+            part=study_note.part,
+            section=study_note.section,
+            section_title=study_note.section_title,
             is_public=study_note.is_public
         )
 
@@ -780,7 +827,7 @@ class VocabularyWordViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         """Filter vocabulary words by user"""
-        queryset = VocabularyWord.objects.filter(user=self.request.user)
+        queryset = VocabularyWord.objects.filter(user=self.request.user).select_related('book')
 
         # Filter by mastery level
         mastery = self.request.query_params.get('mastery', None)
@@ -796,6 +843,12 @@ class VocabularyWordViewSet(viewsets.ModelViewSet):
         book_id = self.request.query_params.get('book', None)
         if book_id:
             queryset = queryset.filter(book_id=book_id)
+
+        # Filter by location in the book (see apps/reading/structure.py)
+        for param in ('part', 'chapter', 'section'):
+            value = self.request.query_params.get(param)
+            if value:
+                queryset = queryset.filter(**{param: value})
 
         return queryset
 

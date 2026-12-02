@@ -3,6 +3,7 @@ from apps.reading.models_study import StudyNote
 from apps.reading.models import QuoteTag, Quote
 from apps.reading.serializers import QuoteTagSerializer
 from apps.books.serializers import BookListSerializer
+from apps.reading.structure import location_for
 
 
 class StudyNoteListSerializer(serializers.ModelSerializer):
@@ -11,6 +12,10 @@ class StudyNoteListSerializer(serializers.ModelSerializer):
     book_title = serializers.CharField(read_only=True)
     book_author = serializers.CharField(read_only=True)
     references_list = serializers.ListField(read_only=True)
+    location = serializers.SerializerMethodField()
+
+    def get_location(self, obj):
+        return location_for(obj)
 
     class Meta:
         model = StudyNote
@@ -25,6 +30,11 @@ class StudyNoteListSerializer(serializers.ModelSerializer):
             'content',
             'page_number',
             'chapter',
+            'part',
+            'section',
+            'section_title',
+            'position',
+            'location',
             'highlights',
             'tags',
             'is_promoted_to_quote',
@@ -32,13 +42,17 @@ class StudyNoteListSerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
         ]
-        read_only_fields = ['id', 'user', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'user', 'position', 'created_at', 'updated_at']
 
 
 class StudyNoteDetailSerializer(serializers.ModelSerializer):
     """Detailed serializer for single study note view"""
     book = BookListSerializer(read_only=True)
     tags = QuoteTagSerializer(many=True, read_only=True)
+    location = serializers.SerializerMethodField()
+
+    def get_location(self, obj):
+        return location_for(obj)
 
     # For write operations
     tag_ids = serializers.PrimaryKeyRelatedField(
@@ -61,6 +75,11 @@ class StudyNoteDetailSerializer(serializers.ModelSerializer):
             'content',
             'page_number',
             'chapter',
+            'part',
+            'section',
+            'section_title',
+            'position',
+            'location',
             'highlights',
             'tags',
             'tag_ids',
@@ -70,7 +89,7 @@ class StudyNoteDetailSerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
         ]
-        read_only_fields = ['id', 'user', 'promoted_quote', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'user', 'promoted_quote', 'position', 'created_at', 'updated_at']
 
 
 class StudyNoteCreateSerializer(serializers.ModelSerializer):
@@ -98,6 +117,9 @@ class StudyNoteCreateSerializer(serializers.ModelSerializer):
             'content',
             'page_number',
             'chapter',
+            'part',
+            'section',
+            'section_title',
             'tag_ids',
             'is_public',
         ]
@@ -132,6 +154,9 @@ class StudyNoteUpdateSerializer(serializers.ModelSerializer):
             'content',
             'page_number',
             'chapter',
+            'part',
+            'section',
+            'section_title',
             'highlights',
             'tag_ids',
             'is_public',

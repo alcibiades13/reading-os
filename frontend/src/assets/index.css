@@ -1137,4 +1137,127 @@
   body.light .codex-toolbar .w-px {
     background-color: rgba(0, 0, 0, 0.15);
   }
+
+  /* Vocabulary word study modal */
+  body.light .word-study-backdrop {
+    background-color: rgba(244, 244, 245, 0.9); /* zinc-100 */
+  }
+
+  body.light .word-study-panel {
+    background: #ffffff;
+  }
+
+  body.light .word-study-panel .border-zinc-800 {
+    border-color: #e4e4e7; /* zinc-200 */
+  }
+
+  body.light .word-study-hit {
+    color: #c2410c; /* orange-700 */
+    background-color: rgba(249, 115, 22, 0.15);
+  }
+}
+
+/* ============================================================
+   Product tour & getting-started checklist - light theme
+   (unlayered on purpose: the base styles live in unlayered
+   component <style> blocks, layered rules would lose to them)
+   ============================================================ */
+body.light .tour-backdrop,
+body.light .gs-backdrop {
+  background: rgba(24, 24, 27, 0.35);
+}
+
+body.light .tour-spotlight {
+  box-shadow:
+    0 0 0 2px rgba(99, 102, 241, 0.9),
+    0 0 24px 4px rgba(99, 102, 241, 0.25),
+    0 0 0 9999px rgba(24, 24, 27, 0.35);
+}
+
+body.light .tour-popover,
+body.light .gs-panel {
+  background: #ffffff;
+  border-color: #e4e4e7; /* zinc-200 */
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.18);
+  color: #18181b;
+}
+
+body.light .tour-title,
+body.light .gs-title,
+body.light .gs-text {
+  color: #18181b; /* zinc-900 */
+}
+
+body.light .tour-body {
+  color: #52525b; /* zinc-600 */
+}
+
+body.light .gs-muted {
+  color: #71717a; /* zinc-500 */
+}
+
+body.light .tour-close:hover,
+body.light .gs-close:hover {
+  color: #18181b;
+  background: rgba(0, 0, 0, 0.05);
+}
+
+body.light .tour-icon,
+body.light .gs-icon {
+  color: #4f46e5; /* indigo-600 */
+  background: rgba(99, 102, 241, 0.08);
+}
+
+body.light .tour-dot {
+  background: #d4d4d8; /* zinc-300 */
+}
+body.light .tour-dot--done {
+  background: rgba(99, 102, 241, 0.45);
+}
+body.light .tour-dot--active {
+  background: #6366f1;
+}
+
+body.light .tour-btn-secondary,
+body.light .tour-btn-icon {
+  color: #3f3f46; /* zinc-700 */
+  border-color: #d4d4d8;
+}
+body.light .tour-btn-secondary:hover,
+body.light .tour-btn-icon:hover {
+  color: #18181b;
+  border-color: #a1a1aa;
+}
+
+body.light .tour-btn-ghost:hover {
+  color: #18181b;
+}
+
+body.light .gs-track {
+  background: #e4e4e7;
+}
+
+body.light .gs-task {
+  background: #f4f4f5; /* zinc-100 */
+}
+body.light .gs-task--done {
+  background: transparent;
+}
+
+body.light .gs-check-empty {
+  border-color: #a1a1aa;
+}
+
+body.light .getting-started-indicator {
+  background: rgba(99, 102, 241, 0.06);
+  border-color: rgba(99, 102, 241, 0.2);
+}
+body.light .getting-started-indicator:hover {
+  background: rgba(99, 102, 241, 0.12);
+}
+body.light .gs-ring-track {
+  stroke: #e4e4e7;
+}
+body.light .gs-indicator-label {
+  color: #27272a; /* zinc-800 */
 }

@@ -172,8 +172,19 @@
 
         <!-- Expanded state -->
         <div v-else class="p-6 flex-1 overflow-hidden flex flex-col">
+          <div v-if="structureInfo" class="mb-6 max-h-[55%] overflow-y-auto custom-scrollbar pr-1 flex-shrink-0">
+            <LocationNavigator
+              v-model="locFilter"
+              :structure="structure"
+              :raw="structureInfo.raw"
+              :presets="structureInfo.presets"
+              :notes="notes"
+              @update:model-value="showReferences = false"
+              @save-structure="saveStructure"
+            />
+          </div>
           <div class="flex items-center justify-between mb-4">
-            <h3 class="text-[10px] font-black text-zinc-500 uppercase tracking-widest">References</h3>
+            <h3 class="text-[10px] font-black text-zinc-500 uppercase tracking-widest">{{ structure ? 'Themes' : 'References' }}</h3>
             <div class="flex items-center gap-1">
               <!-- Desktop collapse button -->
               <button
@@ -203,7 +214,7 @@
             @click="selectedRef = null; showReferences = false"
             class="w-full text-left px-4 py-2 rounded-xl text-xs font-bold transition-all mb-2 bg-indigo-500 text-white"
           >
-            All References ({{ notes.length }})
+            {{ structure ? 'All themes' : 'All References' }} ({{ notes.length }})
           </button>
           <div class="space-y-1 overflow-y-auto flex-1 custom-scrollbar">
             <button
@@ -236,7 +247,7 @@
             >
               <div class="flex items-center gap-2">
                 <Filter :size="16" class="text-indigo-400" />
-                <span>{{ selectedRef || 'All References' }}</span>
+                <span class="truncate">{{ [locFilterLabel, selectedRef].filter(Boolean).join(' · ') || (structure ? 'Browse book' : 'All References') }}</span>
               </div>
               <div class="flex items-center gap-2">
                 <span class="text-[10px] bg-zinc-800 px-2 py-1 rounded-lg border border-zinc-700 text-zinc-400">
@@ -246,8 +257,8 @@
               </div>
             </button>
             <button
-              v-if="selectedRef"
-              @click="selectedRef = null"
+              v-if="selectedRef || locFilterLabel"
+              @click="selectedRef = null; clearLocFilter()"
               class="p-3 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 active:bg-indigo-500/25 transition-all"
             >
               <X :size="18" />
@@ -297,12 +308,23 @@
 
             <!-- Sort Order Toggle -->
             <button
-              @click="sortOrder = sortOrder === 'newest' ? 'oldest' : 'newest'"
+              @click="cycleSort"
               class="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800/50"
-              :title="sortOrder === 'newest' ? 'Showing newest first' : 'Showing oldest first'"
+              :title="sortTitle"
             >
               <ArrowDownUp :size="14" />
-              {{ sortOrder === 'newest' ? 'Newest' : 'Oldest' }}
+              {{ sortLabel }}
+            </button>
+
+            <!-- Active location filter -->
+            <button
+              v-if="locFilterLabel"
+              @click="clearLocFilter"
+              class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 hover:bg-indigo-500/25 transition-all"
+            >
+              <MapPin :size="12" />
+              {{ locFilterLabel }}
+              <X :size="12" />
             </button>
           </div>
 
@@ -310,27 +332,36 @@
           <div class="lg:hidden flex items-center justify-between">
             <span class="text-xs text-zinc-500">{{ filteredNotes.length }} notes</span>
             <button
-              @click="sortOrder = sortOrder === 'newest' ? 'oldest' : 'newest'"
+              @click="cycleSort"
               class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 bg-zinc-800/50 border border-zinc-700/50 active:bg-zinc-700 transition-all"
             >
               <ArrowDownUp :size="12" />
-              {{ sortOrder === 'newest' ? 'Newest' : 'Oldest' }}
+              {{ sortLabel }}
             </button>
           </div>
 
           <!-- Notes Grid - Single column on mobile, masonry on desktop -->
-          <div v-if="filteredNotes.length > 0" class="columns-1 lg:columns-2 gap-4 lg:gap-6 space-y-4 lg:space-y-6">
-            <StudyNoteCard
-              v-for="note in filteredNotes"
-              :key="note.id"
-              :note="note"
-              @edit="handleEdit"
-              @delete="handleDelete"
-              @promote="handlePromote"
-              @highlight="handleHighlight"
-              @remove-highlight="handleRemoveHighlight"
-              class="break-inside-avoid mb-4 lg:mb-6"
-            />
+          <div v-if="filteredNotes.length > 0" class="space-y-6 lg:space-y-10">
+            <section v-for="group in noteGroups" :key="group.key">
+              <div v-if="group.title" class="flex items-baseline gap-3 mb-3 lg:mb-4 px-1">
+                <h2 class="text-sm lg:text-base font-black text-white">{{ group.title }}</h2>
+                <span v-if="group.subtitle" class="text-[11px] font-bold text-orange-400 uppercase tracking-widest">{{ group.subtitle }}</span>
+                <span class="text-[10px] text-zinc-600">{{ group.notes.length }}</span>
+              </div>
+              <div class="columns-1 lg:columns-2 gap-4 lg:gap-6 space-y-4 lg:space-y-6">
+                <StudyNoteCard
+                  v-for="note in group.notes"
+                  :key="note.id"
+                  :note="note"
+                  @edit="handleEdit"
+                  @delete="handleDelete"
+                  @promote="handlePromote"
+                  @highlight="handleHighlight"
+                  @remove-highlight="handleRemoveHighlight"
+                  class="break-inside-avoid mb-4 lg:mb-6"
+                />
+              </div>
+            </section>
           </div>
 
           <!-- Empty State -->
@@ -400,7 +431,7 @@
           <input
             v-model="newNoteRef"
             type="text"
-            placeholder="Reference (e.g. John 3:16, Romans 8:28)"
+            :placeholder="structure ? 'Themes (e.g. молитва, пост)' : 'Reference (e.g. John 3:16, Romans 8:28)'"
             class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2 text-xs text-white outline-none focus:border-indigo-500 transition-all"
           />
 
@@ -412,13 +443,8 @@
             class="w-20 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-indigo-500 transition-all"
           />
 
-          <!-- Chapter input -->
-          <input
-            v-model="newNoteChapter"
-            type="text"
-            placeholder="Chapter"
-            class="w-28 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-indigo-500 transition-all"
-          />
+          <!-- Chapter (books without a structure) -->
+          <LocationFields v-if="!structure" v-model="newLoc" compact />
 
           <!-- Capture button -->
           <button
@@ -479,7 +505,7 @@
             <input
               v-model="newNoteRef"
               type="text"
-              placeholder="Reference"
+              :placeholder="structure ? 'Themes' : 'Reference'"
               class="flex-1 bg-zinc-800/50 border border-zinc-700 rounded-xl px-3 py-2.5 text-xs text-white placeholder-zinc-500 outline-none focus:border-indigo-500/50 transition-all"
             />
             <input
@@ -488,13 +514,9 @@
               placeholder="Pg"
               class="w-16 bg-zinc-800/50 border border-zinc-700 rounded-xl px-3 py-2.5 text-xs text-white placeholder-zinc-500 outline-none focus:border-indigo-500/50 transition-all"
             />
-            <input
-              v-model="newNoteChapter"
-              type="text"
-              placeholder="Ch"
-              class="w-16 bg-zinc-800/50 border border-zinc-700 rounded-xl px-3 py-2.5 text-xs text-white placeholder-zinc-500 outline-none focus:border-indigo-500/50 transition-all"
-            />
+            <LocationFields v-if="!structure" v-model="newLoc" compact />
           </div>
+          <LocationFields v-if="structure" v-model="newLoc" :structure="structure" compact />
 
           <!-- Mobile Capture button -->
           <button
@@ -505,6 +527,9 @@
             Capture
           </button>
         </div>
+
+        <!-- Desktop: location in the book -->
+        <LocationFields v-if="structure" v-model="newLoc" :structure="structure" compact class="hidden lg:flex" />
 
         <!-- Desktop Textarea -->
         <textarea
@@ -577,11 +602,11 @@
 
             <!-- Reference input -->
             <div>
-              <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Reference</label>
+              <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">{{ structure ? 'Themes' : 'Reference' }}</label>
               <input
                 v-model="editNoteRef"
                 type="text"
-                placeholder="Reference (e.g. John 3:16, Romans 8:28)"
+                :placeholder="structure ? 'Themes (e.g. молитва, пост)' : 'Reference (e.g. John 3:16, Romans 8:28)'"
                 class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2 text-sm text-white outline-none focus:border-indigo-500 transition-all"
               />
             </div>
@@ -597,15 +622,16 @@
                   class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2 text-sm text-white outline-none focus:border-indigo-500 transition-all"
                 />
               </div>
-              <div>
+              <div v-if="!structure">
                 <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Chapter</label>
-                <input
-                  v-model="editNoteChapter"
-                  type="text"
-                  placeholder="Chapter"
-                  class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2 text-sm text-white outline-none focus:border-indigo-500 transition-all"
-                />
+                <LocationFields v-model="editLoc" />
               </div>
+            </div>
+
+            <!-- Location in the book -->
+            <div v-if="structure">
+              <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Location in book</label>
+              <LocationFields v-model="editLoc" :structure="structure" />
             </div>
 
             <!-- Content textarea -->
@@ -716,12 +742,17 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useStudyNotesStore } from '@/stores/studyNotesStore'
 import { useQuotesStore } from '@/stores/quotesStore'
 import { useUserBooksStore } from '@/stores/userBooksStore'
 import { studyNotesAPI } from '@/services/api'
 import StudyNoteCard from '@/components/StudyNoteCard.vue'
+import LocationNavigator from '@/components/study/LocationNavigator.vue'
+import LocationFields from '@/components/study/LocationFields.vue'
+import {
+  capitalize, compareBookOrder, locationLabel, locationSearchText, locationText, matchesLocation, partOf,
+} from '@/utils/bookStructure'
 import {
   ArrowLeft,
   Brain,
@@ -741,7 +772,8 @@ import {
   Download,
   PanelLeftClose,
   PanelLeft,
-  ArrowDownUp
+  ArrowDownUp,
+  MapPin
 } from 'lucide-vue-next'
 import { getBookUrl, getBookUrlWithSuffix } from '@/utils/bookUrl'
 
@@ -758,6 +790,7 @@ const props = defineProps({
 })
 
 const router = useRouter()
+const route = useRoute()
 
 const studyNotesStore = useStudyNotesStore()
 const quotesStore = useQuotesStore()
@@ -771,19 +804,20 @@ const newNoteContent = ref('')
 const newNoteRef = ref('')
 const newNoteType = ref('quote')
 const newNotePageNumber = ref('')
-const newNoteChapter = ref('')
+const emptyLoc = () => ({ part: '', chapter: '', section: '', section_title: '' })
+const newLoc = ref(emptyLoc())
 const showSearch = ref(false)
 const showMobileSearch = ref(false)
 const showReferences = ref(false)
 const isSidebarCollapsed = ref(false)
-const sortOrder = ref('newest') // 'newest' or 'oldest'
+const sortOrder = ref('newest') // 'book' (structured books), 'newest' or 'oldest'
 const isFooterCollapsed = ref(false)
 const showEditModal = ref(false)
 const editingNote = ref(null)
 const editNoteContent = ref('')
 const editNoteRef = ref('')
 const editNotePageNumber = ref('')
-const editNoteChapter = ref('')
+const editLoc = ref(emptyLoc())
 const editNoteType = ref('note')
 const showNewNoteHighlightButton = ref(false)
 const newNoteHighlightPosition = ref({ x: 0, y: 0 })
@@ -793,8 +827,70 @@ const bookSearchQuery = ref('')
 const userBooks = ref([])
 const booksWithNotesMap = ref(new Map()) // book_id -> note count
 
+// ---- Book structure (part / chapter / section) ----
+const structureInfo = ref(null) // { structure, raw, presets }
+const structure = computed(() => structureInfo.value?.structure || null)
+const locFilter = ref({ part: '', chapter: '', section: '' })
+const clearLocFilter = () => { locFilter.value = { part: '', chapter: '', section: '' } }
+
+const loadStructure = async () => {
+  try {
+    const res = await studyNotesAPI.structure(props.bookId)
+    structureInfo.value = res.data
+    sortOrder.value = res.data?.structure ? 'book' : 'newest'
+  } catch {
+    structureInfo.value = null
+  }
+}
+
+const saveStructure = async (payload) => {
+  try {
+    const res = await studyNotesAPI.setStructure(props.bookId, payload)
+    structureInfo.value = res.data
+    clearLocFilter()
+    await studyNotesStore.fetchNotes({ book: props.bookId })
+    if (res.data?.structure) sortOrder.value = 'book'
+  } catch (e) {
+    console.error('Failed to save book structure', e)
+  }
+}
+
+const locFilterLabel = computed(() => {
+  const f = locFilter.value
+  if (!f.part && !f.chapter && !f.section) return ''
+  const s = structure.value
+  const p = partOf(s, f.part)
+  const bits = []
+  if (s?.preset === 'calendar' && p && f.chapter) bits.push(`${f.chapter}. ${p.name.toLowerCase()}`)
+  else {
+    if (p) bits.push(p.name)
+    if (f.chapter) bits.push(p ? f.chapter : `${s?.chapter_label || 'Ch.'} ${f.chapter}`)
+  }
+  if (f.section) bits.push(capitalize(f.section))
+  return bits.join(' · ')
+})
+
+// New notes go where you are browsing
+watch(locFilter, (f) => {
+  if (!f.part && !f.chapter && !f.section) return
+  newLoc.value = { ...newLoc.value, part: f.part || newLoc.value.part, chapter: f.chapter || newLoc.value.chapter, section: f.section || newLoc.value.section }
+})
+
+const sortLabels = { book: 'Book order', newest: 'Newest', oldest: 'Oldest' }
+const sortLabel = computed(() => sortLabels[sortOrder.value])
+const sortTitle = computed(() => sortOrder.value === 'book' ? 'In book order' : sortOrder.value === 'newest' ? 'Showing newest first' : 'Showing oldest first')
+const cycleSort = () => {
+  const order = structure.value ? ['book', 'newest', 'oldest'] : ['newest', 'oldest']
+  sortOrder.value = order[(order.indexOf(sortOrder.value) + 1) % order.length]
+}
+
 const loadStudyData = async () => {
-  await studyNotesStore.fetchNotes({ book: props.bookId })
+  await Promise.all([studyNotesStore.fetchNotes({ book: props.bookId }), loadStructure()])
+  // ?part=11&chapter=14&section=беседа (e.g. from a quote's location) opens that place
+  const q = route.query
+  if (q.part || q.chapter || q.section) {
+    locFilter.value = { part: q.part || '', chapter: q.chapter || '', section: q.section || '' }
+  }
 }
 
 onMounted(async () => {
@@ -813,6 +909,8 @@ onMounted(async () => {
 
 watch(() => props.bookId, async (newId, oldId) => {
   if (newId && newId !== oldId) {
+    clearLocFilter()
+    newLoc.value = emptyLoc()
     await loadStudyData()
   }
 })
@@ -861,22 +959,52 @@ const filteredNotes = computed(() => {
     filtered = filtered.filter(n => n.note_type === activeType.value)
   }
 
+  filtered = filtered.filter(n => matchesLocation(n, locFilter.value))
+
   if (searchQuery.value) {
     const search = searchQuery.value.toLowerCase()
     filtered = filtered.filter(n =>
       n.content.toLowerCase().includes(search) ||
-      n.reference?.toLowerCase().includes(search)
+      n.reference?.toLowerCase().includes(search) ||
+      locationSearchText(n).includes(search)
     )
   }
 
-  // Sort by date
-  filtered.sort((a, b) => {
-    const dateA = new Date(a.created_at || 0)
-    const dateB = new Date(b.created_at || 0)
-    return sortOrder.value === 'newest' ? dateB - dateA : dateA - dateB
-  })
+  if (sortOrder.value === 'book') {
+    filtered.sort(compareBookOrder)
+  } else {
+    filtered.sort((a, b) => {
+      const dateA = new Date(a.created_at || 0)
+      const dateB = new Date(b.created_at || 0)
+      return sortOrder.value === 'newest' ? dateB - dateA : dateA - dateB
+    })
+  }
 
   return filtered
+})
+
+// In book order, notes are grouped under their place in the book
+// ("14. новембар (27. нов.)" + section); otherwise one flat group.
+const noteGroups = computed(() => {
+  if (sortOrder.value !== 'book' || !structure.value) {
+    return [{ key: 'all', title: '', notes: filteredNotes.value }]
+  }
+  const groups = []
+  let current = null
+  filteredNotes.value.forEach(n => {
+    const key = `${n.part}|${n.chapter}|${n.section}`
+    if (!current || current.key !== key) {
+      current = {
+        key,
+        title: locationLabel(n.location) || 'Without location',
+        subtitle: capitalize(n.section),
+        notes: [],
+      }
+      groups.push(current)
+    }
+    current.notes.push(n)
+  })
+  return groups
 })
 
 const handleSave = async () => {
@@ -885,10 +1013,10 @@ const handleSave = async () => {
   const payload = {
     book: props.bookId,
     content: newNoteContent.value,
-    reference: newNoteRef.value || 'General',
+    reference: newNoteRef.value || '',
     note_type: newNoteType.value,
     page_number: newNotePageNumber.value ? parseInt(newNotePageNumber.value) : null,
-    chapter: newNoteChapter.value || null
+    ...newLoc.value,
   }
 
   const result = await studyNotesStore.createNote(payload)
@@ -897,7 +1025,8 @@ const handleSave = async () => {
     newNoteContent.value = ''
     newNoteRef.value = ''
     newNotePageNumber.value = ''
-    newNoteChapter.value = ''
+    // keep the location: consecutive notes usually belong to the same place
+    if (!structure.value) newLoc.value = emptyLoc()
   }
 }
 
@@ -912,7 +1041,9 @@ const handleEdit = (note) => {
   editNoteContent.value = note.content
   editNoteRef.value = note.reference || ''
   editNotePageNumber.value = note.page_number || ''
-  editNoteChapter.value = note.chapter || ''
+  editLoc.value = {
+    part: note.part || '', chapter: note.chapter || '', section: note.section || '', section_title: note.section_title || '',
+  }
   editNoteType.value = note.note_type || 'note'
   showEditModal.value = true
 }
@@ -924,7 +1055,7 @@ const handleSaveEdit = async () => {
     content: editNoteContent.value,
     reference: editNoteRef.value,
     page_number: editNotePageNumber.value || null,
-    chapter: editNoteChapter.value,
+    ...editLoc.value,
     note_type: editNoteType.value
   })
 
@@ -934,7 +1065,7 @@ const handleSaveEdit = async () => {
     editNoteContent.value = ''
     editNoteRef.value = ''
     editNotePageNumber.value = ''
-    editNoteChapter.value = ''
+    editLoc.value = emptyLoc()
   }
 }
 
@@ -944,7 +1075,7 @@ const handleCancelEdit = () => {
   editNoteContent.value = ''
   editNoteRef.value = ''
   editNotePageNumber.value = ''
-  editNoteChapter.value = ''
+  editLoc.value = emptyLoc()
 }
 
 const handlePromote = async (note) => {
@@ -1095,11 +1226,9 @@ const exportToPDF = () => {
     day: 'numeric'
   })
 
-  const sortedNotes = [...notes.value].sort((a, b) => {
-    const dateA = new Date(a.created_at || 0)
-    const dateB = new Date(b.created_at || 0)
-    return dateA - dateB
-  })
+  const sortedNotes = structure.value
+    ? [...notes.value].sort(compareBookOrder)
+    : [...notes.value].sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0))
 
   let notesHtml = ''
   sortedNotes.forEach(note => {
@@ -1108,9 +1237,11 @@ const exportToPDF = () => {
       const noteDate = new Date(note.created_at).toLocaleDateString('sr-RS', { day: 'numeric', month: 'short', year: 'numeric' })
       metaInfo.push(noteDate)
     }
+    if (structure.value && note.location?.label) metaInfo.push(locationText(note.location))
+    if (note.section_title) metaInfo.push(note.section_title)
     if (note.reference) metaInfo.push(note.reference)
     if (note.page_number) metaInfo.push(`Page ${note.page_number}`)
-    if (note.chapter) metaInfo.push(`Chapter: ${note.chapter}`)
+    if (!structure.value && note.chapter) metaInfo.push(`Chapter: ${note.chapter}`)
 
     notesHtml += `
       <div class="note">

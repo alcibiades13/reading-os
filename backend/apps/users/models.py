@@ -124,6 +124,11 @@ class UserProfile(models.Model):
     
     # Onboarding
     onboarding_completed = models.BooleanField(default=False)
+    tour_state = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text="Product tour progress: completed tours, dismissed tips, checklist state"
+    )
 
     # Notification settings
     email_on_friend_request = models.BooleanField(default=True)

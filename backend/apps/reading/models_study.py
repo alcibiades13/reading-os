@@ -24,6 +24,7 @@ class StudyNote(models.Model):
     # Content
     reference = models.CharField(
         max_length=255,
+        blank=True,
         help_text="e.g., 'John 3:16', 'Chapter 5', 'Page 142', 'Letter 12'"
     )
     note_type = models.CharField(max_length=20, choices=NOTE_TYPE_CHOICES, default='note')
@@ -32,6 +33,11 @@ class StudyNote(models.Model):
     # Optional fields
     page_number = models.IntegerField(null=True, blank=True)
     chapter = models.CharField(max_length=100, blank=True, null=True, default='')
+    # Location in the book (see apps/reading/structure.py)
+    part = models.CharField(max_length=50, blank=True, default='')
+    section = models.CharField(max_length=50, blank=True, default='')
+    section_title = models.CharField(max_length=255, blank=True, default='')
+    position = models.IntegerField(null=True, blank=True, db_index=True)
 
     # Highlights - JSON field to store highlighted text portions
     highlights = models.JSONField(
@@ -68,6 +74,11 @@ class StudyNote(models.Model):
             models.Index(fields=['reference']),
             models.Index(fields=['note_type']),
         ]
+
+    def save(self, *args, **kwargs):
+        from apps.reading.structure import apply_position
+        apply_position(self)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.reference} - {self.get_note_type_display()}"

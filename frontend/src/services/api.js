@@ -105,6 +105,7 @@ export const authAPI = {
   register: (data) => api.post('/users/', data),
   getMe: () => api.get('/users/me/'),
   updateProfile: (data) => api.patch('/users/update_profile/', data),
+  gettingStarted: () => api.get('/users/getting-started/'),
 }
 
 export const booksAPI = {
@@ -214,6 +215,8 @@ export const studyNotesAPI = {
   references: (bookId) => api.get('/reading/study-notes/references/', { params: { book: bookId } }),
   promoteToQuote: (id) => api.post(`/reading/study-notes/${id}/promote_to_quote/`),
   booksWithNotes: () => api.get('/reading/study-notes/books_with_notes/'),
+  structure: (bookId) => api.get('/reading/study-notes/structure/', { params: { book: bookId } }),
+  setStructure: (bookId, data) => api.post('/reading/study-notes/structure/', { book: bookId, ...data }),
   export: (params) => api.get('/reading/study-notes/export/', { params, responseType: 'blob' }),
   search: (query) => api.get('/reading/study-notes/search/', { params: { q: query } }),
 }

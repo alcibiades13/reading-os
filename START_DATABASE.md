@@ -187,3 +187,18 @@ python manage.py showmigrations
 ```
 
 Ako nema grešaka - sve radi! 🚀
+
+## Book catalog for a new developer
+
+A fresh database has no books. Ask for the catalog file (`catalog_YYYY-MM-DD.json.gz`,
+sent directly, not in git) and load it after the migrations:
+
+```bash
+cd backend
+python manage.py migrate
+python manage.py import_catalog /path/to/catalog_YYYY-MM-DD.json.gz
+python manage.py createsuperuser   # or register in the app
+```
+
+The file has books, authors, publishers, genres and book/author groups, without any
+user data. It is made with `python manage.py export_catalog -o <file>`.

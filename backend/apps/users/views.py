@@ -167,6 +167,39 @@ class UserViewSet(viewsets.ModelViewSet):
         serializer.save()
         return Response(UserDetailSerializer(request.user, context={'request': request}).data)
     
+    @action(detail=False, methods=['get'], permission_classes=[permissions.IsAuthenticated],
+            url_path='getting-started')
+    def getting_started(self, request):
+        """
+        Progress for the "Getting started" checklist.
+        GET /api/users/getting-started/
+        """
+        from apps.reading.models import UserBook, Quote, VocabularyWord
+        from apps.ebooks.models import EBook
+        from apps.challenges.models import ReadingChallenge
+        from apps.social.models import CircleMembership, Friendship
+
+        user = request.user
+        user_books = UserBook.objects.filter(user=user)
+        tasks = {
+            'add_book': user_books.exists(),
+            'currently_reading': user_books.filter(status__in=['currently_reading', 'read']).exists(),
+            'rate_book': user_books.filter(rating__isnull=False).exists(),
+            'open_ebook': EBook.objects.filter(user=user).exists(),
+            'save_quote': Quote.objects.filter(user=user).exists(),
+            'save_word': VocabularyWord.objects.filter(user=user).exists(),
+            'reading_plan': ReadingChallenge.objects.filter(user=user).exists(),
+            'connect': (
+                CircleMembership.objects.filter(user=user).exists()
+                or Friendship.objects.filter(Q(from_user=user) | Q(to_user=user)).exists()
+            ),
+        }
+        return Response({
+            'tasks': tasks,
+            'completed': sum(tasks.values()),
+            'total': len(tasks),
+        })
+
     @action(detail=True, methods=['get'])
     def stats(self, request, pk=None):
         """

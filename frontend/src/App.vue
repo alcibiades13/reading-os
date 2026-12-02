@@ -1,17 +1,22 @@
 <script setup>
 import { useAuthStore } from '@/stores/authStore'
 import { useRoute } from 'vue-router'
-import { onMounted, computed } from 'vue'
+import { onMounted, computed, watch } from 'vue'
 import Sidebar from '@/components/Sidebar.vue'
 import HeaderNav from '@/components/HeaderNav.vue'
 import GradientBackground from '@/components/GradientBackground.vue'
 import ToastNotification from '@/components/ToastNotification.vue'
+import TourOverlay from '@/components/tour/TourOverlay.vue'
+import GettingStartedPanel from '@/components/tour/GettingStartedPanel.vue'
+import { useTourStore } from '@/stores/tourStore'
+import { pageTipId } from '@/tours'
 import { useToast } from '@/composables/useToast'
 import { initPushNotifications } from '@/composables/usePushNotifications'
 
 const authStore = useAuthStore()
 const route = useRoute()
 const { toasts, removeToast } = useToast()
+const tourStore = useTourStore()
 
 // Pages that should NOT show navigation
 const noNavRoutes = ['/', '/login', '/register', '/404']
@@ -19,6 +24,43 @@ const noNavRoutes = ['/', '/login', '/register', '/404']
 const showNavigation = computed(() => {
   return authStore.isAuthenticated && !noNavRoutes.includes(route.path) && !route.meta.hideNav
 })
+
+// Product tour: refresh the user once per session (tour progress may have changed on
+// another device), keep the checklist current and auto-start tours on first visits
+let userRefreshed = false
+let autoStartTimer = null
+
+watch(
+  () => [route.name, authStore.isAuthenticated, showNavigation.value],
+  async () => {
+    clearTimeout(autoStartTimer)
+    if (!authStore.isAuthenticated) {
+      tourStore.reset()
+      userRefreshed = false
+      return
+    }
+
+    // A page tip belongs to its page - end it when the user navigates away
+    const active = tourStore.activeId
+    if (active?.startsWith('page:') && active !== pageTipId(route.name)) tourStore.finish()
+
+    if (!showNavigation.value) {
+      if (tourStore.isActive) tourStore.finish()
+      return
+    }
+    tourStore.fetchChecklist()
+    if (!userRefreshed) {
+      userRefreshed = true
+      await authStore.fetchUser()
+    }
+
+    const name = route.name
+    autoStartTimer = setTimeout(() => {
+      if (route.name === name && showNavigation.value) tourStore.maybeAutoStart(route)
+    }, 700)
+  },
+  { immediate: true }
+)
 
 // Initialize auth state and push notifications on app mount
 onMounted(() => {
@@ -51,6 +93,12 @@ onMounted(() => {
 
       <!-- Content without Sidebar (Login, Register, 404) -->
       <router-view v-else />
+
+      <!-- Product tour -->
+      <template v-if="showNavigation">
+        <TourOverlay />
+        <GettingStartedPanel />
+      </template>
 
       <!-- Toast Notifications -->
       <div class="fixed bottom-8 right-8 z-[200] flex flex-col gap-3 pointer-events-none">
