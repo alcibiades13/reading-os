@@ -2,11 +2,11 @@
 Export the shared book catalog (books, authors, publishers, genres, groups)
 without any user data, so another developer can start with a full library.
 
-    python manage.py export_catalog                      # → catalog.json.gz
+    python manage.py export_catalog                      # → backend/fixtures/catalog.json.gz
     python manage.py export_catalog -o ~/catalog.json.gz
 
-Load it on the other machine with `import_catalog`. The file is not meant
-for git: send it directly.
+The default file is committed, so a fresh clone can load it with
+`import_catalog`. Re-run and commit it when the catalog has grown.
 
 Left out on purpose: users and everything they own (shelves, notes, quotes,
 vocabulary, reviews, e-books, points), Book DNA (built from user votes) and
@@ -31,7 +31,8 @@ class Command(BaseCommand):
     help = 'Export the book catalog without user data (see import_catalog)'
 
     def add_arguments(self, parser):
-        parser.add_argument('-o', '--output', default='catalog.json.gz')
+        parser.add_argument('-o', '--output', default=str(
+            Path(__file__).resolve().parents[4] / 'fixtures' / 'catalog.json.gz'))
 
     def handle(self, *args, **opts):
         rows = []
@@ -45,6 +46,7 @@ class Command(BaseCommand):
             self.stdout.write(f'  {model.__name__:<12} {len(data)}')
 
         path = Path(opts['output']).expanduser()
+        path.parent.mkdir(parents=True, exist_ok=True)
         with gzip.open(path, 'wt', encoding='utf-8') as f:
             json.dump(rows, f, ensure_ascii=False)
         self.stdout.write(self.style.SUCCESS(

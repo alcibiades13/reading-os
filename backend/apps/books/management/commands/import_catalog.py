@@ -2,7 +2,8 @@
 Load a catalog made with `export_catalog` into a fresh database.
 
     python manage.py migrate
-    python manage.py import_catalog catalog.json.gz
+    python manage.py import_catalog                 # backend/fixtures/catalog.json.gz
+    python manage.py import_catalog other_catalog.json.gz
     python manage.py createsuperuser        # or register in the app
 
 Stops if the database already has books (use --force to load anyway; rows
@@ -20,12 +21,15 @@ from django.db import connection, transaction
 from apps.books.management.commands.export_catalog import CATALOG_MODELS
 from apps.books.models import Book
 
+# committed snapshot, refreshed with: python manage.py export_catalog
+DEFAULT_PATH = Path(__file__).resolve().parents[4] / 'fixtures' / 'catalog.json.gz'
+
 
 class Command(BaseCommand):
     help = 'Load a book catalog exported with export_catalog'
 
     def add_arguments(self, parser):
-        parser.add_argument('path')
+        parser.add_argument('path', nargs='?', default=str(DEFAULT_PATH))
         parser.add_argument('--force', action='store_true',
                             help='Load even if the database already has books')
 

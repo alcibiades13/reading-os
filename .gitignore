@@ -83,5 +83,6 @@ frontend/lumina-library/
 .claude/settings.local.json
 /reading-os-export/
 
-# Book catalog exports (export_catalog) - send directly, not via git
+# Book catalog exports: only the committed snapshot in backend/fixtures
 catalog*.json.gz
+!backend/fixtures/catalog.json.gz
